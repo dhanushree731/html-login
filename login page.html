@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login & Register with OTP</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+            margin: 0;
+        }
+        .container {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+            width: 350px;
+            min-height: 400px;
+            text-align: center;
+        }
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        input {
+            width: 90%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        button {
+            width: 95%;
+            padding: 12px;
+            background: #4CAF50;
+            color: white;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .switch {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        .switch a {
+            color: #007bff;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        #otpSection {
+            display: none;
+            margin-top: 20px;
+        }
+        .timer {
+            margin-top: 5px;
+            font-size: 14px;
+            color: #ff0000;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="loginContainer">
+    <h2>Login</h2>
+    <input type="text" id="loginUsername" placeholder="Username">
+    <input type="password" id="loginPassword" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <div class="switch">
+        Don't have an account? <a onclick="showRegister()">Register</a>
+    </div>
+</div>
+
+<div class="container" id="registerContainer" style="display:none;">
+    <h2>Register</h2>
+    <input type="text" id="registerUsername" placeholder="Username">
+    <input type="password" id="registerPassword" placeholder="Password">
+    <input type="password" id="confirmPassword" placeholder="Confirm Password">
+    <button onclick="startOTP()">Register</button>
+    <div class="switch">
+        Already have an account? <a onclick="showLogin()">Login</a>
+    </div>
+
+    <div id="otpSection">
+        <h3>Enter OTP</h3>
+        <input type="text" id="otpInput" placeholder="Enter 6-digit OTP">
+        <button onclick="verifyOTP()">Verify OTP</button>
+        <button onclick="resendOTP()">Resend OTP</button>
+        <div class="timer" id="timerText"></div>
+    </div>
+</div>
+
+<script>
+    let registeredUsers = {};
+    let currentOTP;
+    let otpTimer;
+    let otpCountdown = 30;
+
+    function showRegister() {
+        document.getElementById('loginContainer').style.display = 'none';
+        document.getElementById('registerContainer').style.display = 'block';
+        document.getElementById('otpSection').style.display = 'none';
+    }
+
+    function showLogin() {
+        document.getElementById('registerContainer').style.display = 'none';
+        document.getElementById('loginContainer').style.display = 'block';
+        clearInterval(otpTimer);
+    }
+
+    function validatePassword(password) {
+        // At least 8 characters, mix of uppercase, lowercase, number, special character
+        let pattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+        return pattern.test(password);
+    }
+
+    function startOTP() {
+        let username = document.getElementById('registerUsername').value;
+        let password = document.getElementById('registerPassword').value;
+        let confirmPassword = document.getElementById('confirmPassword').value;
+
+        if (!validatePassword(password)) {
+            alert("Password must have:\n- At least 8 characters\n- Uppercase & lowercase\n- Number\n- Special character");
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            alert("Passwords do not match!");
+            return;
+        }
+
+        if (registeredUsers[username]) {
+            alert("Username already exists!");
+            return;
+        }
+
+        // Generate OTP
+        currentOTP = Math.floor(100000 + Math.random() * 900000);
+        alert("Demo OTP: " + currentOTP);
+
+        document.getElementById('otpSection').style.display = 'block';
+        startTimer();
+    }
+
+    function startTimer() {
+        otpCountdown = 30;
+        document.getElementById('timerText').textContent = "OTP valid for " + otpCountdown + " seconds";
+        clearInterval(otpTimer);
+        otpTimer = setInterval(() => {
+            otpCountdown--;
+            document.getElementById('timerText').textContent = "OTP valid for " + otpCountdown + " seconds";
+            if (otpCountdown <= 0) {
+                clearInterval(otpTimer);
+                document.getElementById('timerText').textContent = "OTP expired! Click Resend OTP.";
+            }
+        }, 1000);
+    }
+
+    function resendOTP() {
+        currentOTP = Math.floor(100000 + Math.random() * 900000);
+        alert("New OTP: " + currentOTP);
+        startTimer();
+    }
+
+    function verifyOTP() {
+        let enteredOTP = document.getElementById('otpInput').value;
+        if (otpCountdown <= 0) {
+            alert("OTP expired! Please resend OTP.");
+            return;
+        }
+        if (enteredOTP == currentOTP) {
+            let username = document.getElementById('registerUsername').value;
+            let password = document.getElementById('registerPassword').value;
+            registeredUsers[username] = password;
+            alert("Successfully registered!");
+            showLogin();
+        } else {
+            alert("Incorrect OTP!");
+        }
+    }
+
+    function login() {
+        let username = document.getElementById('loginUsername').value;
+        let password = document.getElementById('loginPassword').value;
+
+        if (registeredUsers[username] && registeredUsers[username] === password) {
+            alert("Login successful!");
+        } else {
+            alert("Wrong username or password!");
+        }
+    }
+</script>
+
+</body>
+</html>
